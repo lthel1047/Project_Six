@@ -1,7 +1,9 @@
 using UnityEngine;
+using System.Threading.Tasks;
 
 namespace ProjectSix.Core
-{public class LoadingScene : BaseScene
+{
+    public class LoadingScene : BaseScene
     {
         protected override void Init()
         {
@@ -14,12 +16,22 @@ namespace ProjectSix.Core
 
         private System.Collections.IEnumerator LoadResources()
         {
-            // ¸®¼Ò½º ·Îµù ÀÛ¾÷À» ¿©±â¿¡ Ãß°¡ÇÏ¼¼¿ä.
-            // ¿¹: AssetBundle ·Îµù, ¾À ÀüÈ¯ ÁØºñ µî
-            // ¿¹½Ã: 2ÃÊ µ¿¾È ·Îµù ½Ã¹Ä·¹ÀÌ¼Ç
-            yield return new WaitForSeconds(2f);
-            // ·ÎµùÀÌ ¿Ï·áµÇ¸é ´ÙÀ½ ¾ÀÀ¸·Î ÀüÈ¯
-            GameManager.Instance.ChangeState(GameManager.GameState.MainMenu);
+            var loginTask = NetworkManager.Instance.Login();
+            yield return new WaitUntil(() => loginTask.IsCompleted);
+
+            if(loginTask.Result)
+            {
+                Debug.Log("ë¡œê·¸ì¸ ì„±ê³µ, ë‹¤ìŒ ì”¬ìœ¼ë¡œ ì´ë™");
+                UnityEngine.SceneManagement.SceneManager.LoadScene("MainScene");
+            }
+            else
+            {
+                Debug.LogError("ë¡œê·¸ì¸ ì‹¤íŒ¨, ì¬ì‹œë„ ë˜ëŠ” ì˜¤ë¥˜ ì²˜ë¦¬ í•„ìš”");
+                // ë¡œê·¸ì¸ ì‹¤íŒ¨ ì‹œ ì²˜ë¦¬ ë¡œì§ (ì˜ˆ: ì¬ì‹œë„, ì˜¤ë¥˜ ë©”ì‹œì§€ í‘œì‹œ ë“±)
+            }
+            
+                
+            yield break;
         }
 
         public override void Clear()

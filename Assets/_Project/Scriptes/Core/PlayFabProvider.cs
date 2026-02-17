@@ -1,8 +1,10 @@
 using UnityEngine;
+using System.Threading.Tasks;
+using PlayFab;
 
 namespace ProjectSix.Core
 {
-    public class PlayFabProvider : MonoBehaviour, INetworkProvider
+    public class PlayFabProvider : INetworkProvider
     {
         public async Task<bool> AuthenticateAsync()
         {
@@ -14,7 +16,7 @@ namespace ProjectSix.Core
                 CreateAccount = true
             };
 
-            PlayFab.ClientAPI.LoginWithCustomID(request, result =>
+            PlayFabClientAPI.LoginWithCustomID(request, result =>
             {
                 Debug.Log("PlayFab 로그인 성공");
                 tcs.SetResult(true);
@@ -23,6 +25,8 @@ namespace ProjectSix.Core
                 Debug.LogError($"PlayFab 로그인 실패: {error.GenerateErrorReport()}");
                 tcs.SetResult(false);
             });
+
+            return await tcs.Task;
         }
 
         public async Task<T> LoadUserDataAsync<T>(string key) => throw new System.NotImplementedException();
