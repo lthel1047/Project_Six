@@ -11,12 +11,22 @@ namespace ProjectSix.Core
             
             GameManager.Instance.ChangeState(GameManager.GameState.Loading);
 
-            StartCoroutine(LoadResources());
+            StartCoroutine(LoadProcess());
         }
 
-        private System.Collections.IEnumerator LoadResources()
+        private System.Collections.IEnumerator LoadProcess()
         {
+            var LoadingUI = UIManager.Instance.ShowUI<LoadingUI>("UI/LoadingUI");
+            LoadingUI.SetMessage("서버에 연결 중...");
+
+            // 서버 인증
             var loginTask = NetworkManager.Instance.Login();
+
+            while(!loginTask.IsCompleted)
+            {
+                yield return null; // 로그인 완료까지 대기
+            }
+
             yield return new WaitUntil(() => loginTask.IsCompleted);
 
             if(loginTask.Result)

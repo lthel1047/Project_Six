@@ -13,15 +13,13 @@ namespace ProjectSix.Core
         {
             if(Input.anyKeyDown)
             {
-                // 예: 게임 시작 씬으로 전환
-                // SceneManager.LoadScene("GameScene");
+                UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenuScene");
             }
         }
 
         public override void Clear()
         {
-            // TitleScene에서 필요한 정리 작업을 여기에 추가하세요.
-            // 예: UI 요소 제거, 이벤트 리스너 해제 등
+
         }
     }
 }
