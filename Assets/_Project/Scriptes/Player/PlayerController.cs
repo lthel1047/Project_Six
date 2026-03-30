@@ -1,66 +1,67 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
-/// 플레이어의 입력과 움직임을 담당하는 클래스입니다.
-/// 콤보 로직은 PlayerCombo 클래스로 분리되었습니다.
-/// 공격 로직은 PlayerAttack 클래스로 분리되었습니다.
+/// Handles player input and movement.
+/// Combo logic is handled by PlayerCombo.
+/// Attack logic is handled by PlayerAttack.
+/// Item pickup is detected here and delegated to PlayerCombo and the Item's pool.
 /// </summary>
-[RequireComponent(typeof(Rigidbody2D), typeof(PlayerCombo), typeof(PlayerAttack))]
+[RequireComponent(typeof(Rigidbody), typeof(PlayerCombo), typeof(PlayerAttack))]
 public class PlayerController : MonoBehaviour
 {
     [SerializeField] private float m_MoveSpeed = 5f;
 
-    private Rigidbody2D m_Rigidbody;
+    private Rigidbody m_Rigidbody;
     private PlayerCombo m_PlayerCombo;
     private PlayerAttack m_PlayerAttack;
+    private Vector2 m_MoveInput;
 
-    void Awake()
+    private void Awake()
     {
-        m_Rigidbody = GetComponent<Rigidbody2D>();
+        m_Rigidbody = GetComponent<Rigidbody>();
         m_PlayerCombo = GetComponent<PlayerCombo>();
         m_PlayerAttack = GetComponent<PlayerAttack>();
     }
 
-    void Update()
+    /// <summary>
+    /// Receives move input from the PlayerInput component (via Send Messages).
+    /// </summary>
+    private void OnMove(InputValue value)
+    {
+        m_MoveInput = value.Get<Vector2>();
+    }
+
+    private void FixedUpdate()
     {
         HandleMovement();
-        HandleAttack();
     }
 
     /// <summary>
-    /// 플레이어의 입력을 받아 움직임을 처리합니다.
+    /// Applies the cached move input as Rigidbody velocity.
+    /// Runs in FixedUpdate to stay in sync with the physics step.
     /// </summary>
     private void HandleMovement()
     {
-        float moveX = Input.GetAxisRaw("Horizontal");
-        float moveY = Input.GetAxisRaw("Vertical");
-
-        Vector2 moveDirection = new Vector2(moveX, moveY).normalized;
+        Vector3 moveDirection = new Vector3(m_MoveInput.x, 0f, m_MoveInput.y).normalized;
         m_Rigidbody.linearVelocity = moveDirection * m_MoveSpeed;
     }
 
     /// <summary>
-    /// 플레이어의 공격 입력을 처리합니다.
+    /// Detects item pickup via trigger collision.
+    /// Delegates combo reset to PlayerCombo and pool return to the Item itself.
+    /// No Destroy calls — the Item handles its own pool return.
     /// </summary>
-    private void HandleAttack()
+    private void OnTriggerEnter(Collider other)
     {
-        // 스페이스바를 누르고, 콤보가 활성화된 상태(무기를 든 상태)일 때만 공격
-        if (Input.GetKeyDown(KeyCode.Space) && m_PlayerCombo.IsComboActive)
+        if (!other.CompareTag("Item")) return;
+
+        Item item = other.GetComponent<Item>();
+        if (item != null)
         {
-            m_PlayerAttack.PerformAttack();
-        }
-    }
-    
-    /// <summary>
-    /// 아이템과의 충돌을 감지합니다. (프로토타입용 임시 구현)
-    /// </summary>
-    void OnTriggerEnter2D(Collider2D other)
-    {
-        // 아이템 태그를 가진 오브젝트와 충돌했는지 확인
-        if (other.CompareTag("Item"))
-        {
-            m_PlayerCombo.AcquireItem(); // PlayerCombo에 아이템 획득 위임
-            Destroy(other.gameObject); // 획득한 아이템 파괴
+            m_PlayerAttack.EquipWeapon(item.WeaponType); // Apply weapon stats before returning
+            m_PlayerCombo.AcquireItem();                 // Reset the 3-second timer and increment combo
+            item.ReturnToPool();                         // Return item to pool — no Destroy
         }
     }
 }

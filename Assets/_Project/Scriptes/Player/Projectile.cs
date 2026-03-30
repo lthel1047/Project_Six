@@ -1,32 +1,66 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// 발사체의 행동을 정의합니다. 몬스터와 충돌 시 데미지를 입히고 사라집니다.
+/// Defines projectile behavior: damages monsters on collision and returns to its pool.
+/// Pool reference is injected via Init() by whoever spawns the projectile.
+/// No Destroy calls — pool return handles deactivation.
 /// </summary>
-[RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(Rigidbody))]
 public class Projectile : MonoBehaviour
 {
     [SerializeField] private int m_Damage = 1;
-    [SerializeField] private float m_Lifetime = 5f; // 메모리 누수 방지를 위한 생존 시간
+    [SerializeField] private float m_Lifetime = 5f;
 
-    void Start()
+    private ObjectPool<Projectile> m_Pool;
+    private Coroutine m_LifetimeCoroutine;
+
+    /// <summary>
+    /// Called by the spawner after fetching this projectile from the pool.
+    /// </summary>
+    public void Init(ObjectPool<Projectile> pool)
     {
-        // 일정 시간 후 자동으로 파괴되도록 설정하여 메모리 효율을 높입니다.
-        Destroy(gameObject, m_Lifetime);
+        m_Pool = pool;
     }
 
-    void OnTriggerEnter2D(Collider2D other)
+    private void OnEnable()
     {
-        // "Monster" 태그를 가진 객체와 충돌했는지 확인
-        if (other.CompareTag("Monster"))
+        // Start the lifetime countdown whenever this projectile is activated from the pool
+        m_LifetimeCoroutine = StartCoroutine(LifetimeReturn());
+    }
+
+    private void OnDisable()
+    {
+        // Cancel the coroutine when returned to pool early (e.g., via collision)
+        if (m_LifetimeCoroutine != null)
         {
-            Monster monster = other.GetComponent<Monster>();
-            if (monster != null)
-            {
-                monster.TakeDamage(m_Damage);
-            }
-            
-            Destroy(gameObject);
+            StopCoroutine(m_LifetimeCoroutine);
+            m_LifetimeCoroutine = null;
         }
+    }
+
+    private IEnumerator LifetimeReturn()
+    {
+        yield return new WaitForSeconds(m_Lifetime);
+        ReturnToPool();
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Monster")) return;
+
+        Monster monster = other.GetComponent<Monster>();
+        if (monster != null)
+            monster.TakeDamage(m_Damage);
+
+        ReturnToPool();
+    }
+
+    private void ReturnToPool()
+    {
+        if (m_Pool != null)
+            m_Pool.Return(this);
+        else
+            gameObject.SetActive(false); // Fallback if pool ref is missing
     }
 }
