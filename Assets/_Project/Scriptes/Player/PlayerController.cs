@@ -10,12 +10,13 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody), typeof(PlayerCombo), typeof(PlayerAttack))]
 public class PlayerController : MonoBehaviour
 {
-    [SerializeField] private float m_MoveSpeed = 5f;
+    [SerializeField] private float           m_MoveSpeed   = 5f;
+    [SerializeField] private WeaponComboTable m_ComboTable;
 
-    private Rigidbody m_Rigidbody;
-    private PlayerCombo m_PlayerCombo;
+    private Rigidbody    m_Rigidbody;
+    private PlayerCombo  m_PlayerCombo;
     private PlayerAttack m_PlayerAttack;
-    private Vector2 m_MoveInput;
+    private Vector2      m_MoveInput;
 
     private void Awake()
     {
@@ -57,11 +58,22 @@ public class PlayerController : MonoBehaviour
         if (!other.CompareTag("Item")) return;
 
         Item item = other.GetComponent<Item>();
-        if (item != null)
+        if (item == null) return;
+
+        if (m_PlayerCombo.IsComboActive && m_ComboTable != null)
         {
-            m_PlayerAttack.EquipWeapon(item.WeaponType); // Apply weapon stats before returning
-            m_PlayerCombo.AcquireItem();                 // Reset the 3-second timer and increment combo
-            item.ReturnToPool();                         // Return item to pool — no Destroy
+            // Combine current weapon with incoming weapon
+            WeaponComboTable.ComboEntry result = m_ComboTable.Resolve(m_PlayerAttack.EquippedWeapon, item.WeaponType);
+            m_PlayerAttack.EquipWeapon(item.WeaponType, result.DamageMultiplier, result.RadiusMultiplier, result.AttackRateMultiplier);
+            Debug.Log($"[Combo] {m_PlayerAttack.EquippedWeapon} + {item.WeaponType} = {result.ComboName}");
         }
+        else
+        {
+            // No active weapon — equip directly with base stats
+            m_PlayerAttack.EquipWeapon(item.WeaponType);
+        }
+
+        m_PlayerCombo.AcquireItem(); // Reset 3-second timer and increment combo count
+        item.ReturnToPool();
     }
 }

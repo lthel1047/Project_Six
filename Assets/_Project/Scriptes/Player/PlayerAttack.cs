@@ -42,18 +42,30 @@ public class PlayerAttack : MonoBehaviour
     public WeaponType EquippedWeapon { get; private set; } = WeaponType.Dagger;
 
     /// <summary>
-    /// Called by PlayerController on item pickup. Looks up and applies the matching WeaponStats.
+    /// Equips a weapon using base stats only (first pickup, no existing weapon).
     /// </summary>
     public void EquipWeapon(WeaponType weaponType)
+    {
+        EquipWeapon(weaponType, 1f, 1f, 1f);
+    }
+
+    /// <summary>
+    /// Equips a weapon and applies combo multipliers on top of its base stats.
+    /// Called by PlayerController when the player combines two weapons.
+    /// </summary>
+    public void EquipWeapon(WeaponType weaponType, float damageMult, float radiusMult, float rateMult)
     {
         foreach (WeaponStats stats in m_WeaponStats)
         {
             if (stats.Type != weaponType) continue;
+
             EquippedWeapon = weaponType;
-            m_AttackRadius = stats.AttackRadius;
-            m_AttackDamage = stats.Damage;
-            m_AttackRate   = stats.AttackRate;
-            Debug.Log($"[Attack] Equipped {weaponType} — radius:{m_AttackRadius} dmg:{m_AttackDamage} rate:{m_AttackRate}");
+            m_AttackRadius = stats.AttackRadius * radiusMult;
+            m_AttackDamage = Mathf.RoundToInt(stats.Damage * damageMult);
+            m_AttackRate   = stats.AttackRate * rateMult;
+
+            Debug.Log($"[Attack] Equipped {weaponType} (x{damageMult:F1} dmg / x{radiusMult:F1} radius / x{rateMult:F1} rate) " +
+                      $"→ final: radius={m_AttackRadius:F1} dmg={m_AttackDamage} rate={m_AttackRate:F1}");
             return;
         }
     }
@@ -87,17 +99,10 @@ public class PlayerAttack : MonoBehaviour
 
         for (int i = 0; i < hitCount; i++)
         {
-            // GetComponentInParent handles cases where the collider is on a child object
-            Monster monster = s_HitBuffer[i].GetComponentInParent<Monster>();
-            if (monster != null)
-            {
-                monster.TakeDamage(m_AttackDamage);
-                continue;
-            }
-
-            Boss boss = s_HitBuffer[i].GetComponentInParent<Boss>();
-            if (boss != null)
-                boss.TakeDamage(m_AttackDamage);
+            // EnemyBase covers Monster, Boss, and all future subtypes — single check
+            EnemyBase enemy = s_HitBuffer[i].GetComponentInParent<EnemyBase>();
+            if (enemy != null)
+                enemy.TakeDamage(m_AttackDamage);
         }
     }
 

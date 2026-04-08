@@ -60,17 +60,18 @@ public class EnemySpawner : MonoBehaviour
 
         Monster monster = m_MonsterPool.Get(spawnPoint.position, spawnPoint.rotation);
         monster.Init(m_MonsterPool, m_ItemPool, m_PlayerTransform);
-        monster.OnDied += HandleMonsterDied;
+        monster.OnDied += HandleEnemyDied;
 
         m_ActiveEnemyCount++;
     }
 
     /// <summary>
-    /// Called when a monster dies. Tracks total kills and triggers boss phase if threshold is met.
+    /// Called when any enemy dies. Tracks total kills and triggers boss phase if threshold is met.
+    /// Accepts EnemyBase so this handler works for all current and future monster types.
     /// </summary>
-    private void HandleMonsterDied(Monster monster)
+    private void HandleEnemyDied(EnemyBase enemy)
     {
-        monster.OnDied -= HandleMonsterDied;
+        enemy.OnDied -= HandleEnemyDied;
         m_ActiveEnemyCount--;
         m_TotalKills++;
 

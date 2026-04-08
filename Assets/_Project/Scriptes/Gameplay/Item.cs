@@ -1,29 +1,30 @@
 using UnityEngine;
 
 /// <summary>
-/// Represents a poolable item that the player can pick up.
-/// Carries a WeaponType that determines which attack stats the player receives on pickup.
+/// Represents a poolable item the player can pick up.
+/// Carries a WeaponType and ElementType — both are read by PlayerController on pickup.
+/// ElementType is None by default; elemental items will be introduced in a later pass.
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public class Item : MonoBehaviour
 {
     private ItemPool m_Pool;
 
-    /// <summary>The weapon type this item grants on pickup.</summary>
-    public WeaponType WeaponType { get; private set; }
+    public WeaponType  WeaponType  { get; private set; }
+    public ElementType ElementType { get; private set; }
 
     /// <summary>
-    /// Called after fetching from the pool. Sets the pool reference and weapon type.
+    /// Called after fetching from the pool.
     /// </summary>
-    public void Init(ItemPool pool, WeaponType weaponType)
+    public void Init(ItemPool pool, WeaponType weaponType, ElementType elementType = ElementType.None)
     {
-        m_Pool = pool;
-        WeaponType = weaponType;
+        m_Pool      = pool;
+        WeaponType  = weaponType;
+        ElementType = elementType;
     }
 
     /// <summary>
-    /// Returns this item to its pool and deactivates it.
-    /// Called by PlayerController upon pickup.
+    /// Returns this item to its pool. Called by PlayerController upon pickup.
     /// </summary>
     public void ReturnToPool()
     {

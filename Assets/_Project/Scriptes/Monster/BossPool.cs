@@ -1,5 +1,5 @@
 /// <summary>
-/// Concrete subclass of ObjectPool for Boss.
-/// Required because Unity cannot serialize generic components directly.
+/// Pool for ChaseBoss instances.
+/// Add a new pool class per boss type (SpinBossPool, RangedBossPool, etc.).
 /// </summary>
-public class BossPool : ObjectPool<Boss> { }
+public class BossPool : ObjectPool<ChaseBoss> { }

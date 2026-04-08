@@ -63,6 +63,24 @@ public class PlayerCombo : MonoBehaviour
     }
 
     /// <summary>
+    /// Called when the boss hits the player. Reduces combo count by one step.
+    /// If combo reaches zero, the combo expires entirely.
+    /// </summary>
+    public void DecrementCombo()
+    {
+        if (!IsComboActive) return;
+
+        m_ComboCount = Mathf.Max(0, m_ComboCount - 1);
+
+        if (m_ComboCount == 0)
+            ResetCombo();
+        else
+            UpdateComboInflation();
+
+        Debug.Log($"[Combo] Boss hit! Combo: {m_ComboCount}");
+    }
+
+    /// <summary>
     /// Resets combo count, timer, and character scale to their base values.
     /// </summary>
     private void ResetCombo()

@@ -1,78 +1,120 @@
 using UnityEngine;
 
 /// <summary>
-/// High-HP boss enemy. Chases the player and drops an item on death.
-/// Spawned and managed by BossSpawner — never by EnemySpawner.
+/// Abstract base for all bosses. Extends EnemyBase and adds:
+///   - Pattern system: cycles through BossPattern[] returned by CreatePatterns()
+///   - Periodic weapon drop: drops an item every m_PeriodicDropInterval seconds
+///   - Player hit detection: reduces PlayerCombo by one step on contact
+///
+/// To create a new boss type: extend Boss, implement CreatePatterns() and ReturnToPool().
+/// Movement is fully driven by patterns — UpdateMovement() is intentionally empty.
 /// </summary>
-public class Boss : MonoBehaviour
+public abstract class Boss : EnemyBase
 {
-    [SerializeField] private int m_BaseHealth = 30;
-    [SerializeField] private float m_MoveSpeed = 1.5f;
+    private static readonly WeaponType[] k_BossDropTable =
+        { WeaponType.Sword, WeaponType.Spear, WeaponType.Magic };
 
-    private int m_Health;
-    private BossPool m_BossPool;
-    private ItemPool m_ItemPool;
-    private Transform m_PlayerTransform;
+    protected override WeaponType[] DropTable    => k_BossDropTable;
+    protected override int          ItemDropCount => 3;
 
-    /// <summary>Fired when this boss dies. BossSpawner subscribes to end the boss phase.</summary>
-    public event System.Action<Boss> OnDied;
+    [Header("Boss Systems")]
+    [SerializeField] private float m_PeriodicDropInterval = 5f;
+
+    private BossPattern[] m_Patterns;
+    private int           m_CurrentPatternIndex;
+    private BossPattern   m_CurrentPattern;
+    private float         m_DropTimer;
+
+    // ── Initialization ─────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Called by BossSpawner after fetching from the pool.
+    /// Concrete bosses call this instead of InitBase().
+    /// Sets up the base enemy state and initializes the pattern cycle.
     /// </summary>
-    public void Init(BossPool bossPool, ItemPool itemPool, Transform playerTransform)
+    protected void InitBossBase(ItemPool itemPool, Transform playerTransform)
     {
-        m_BossPool = bossPool;
-        m_ItemPool = itemPool;
-        m_PlayerTransform = playerTransform;
-        m_Health = m_BaseHealth;
+        InitBase(itemPool, playerTransform);
+        m_DropTimer = 0f;
+        m_Patterns  = CreatePatterns();
+
+        if (m_Patterns != null && m_Patterns.Length > 0)
+            EnterPattern(0);
     }
 
-    private void Update()
+    /// <summary>Returns the ordered list of patterns this boss cycles through.</summary>
+    protected abstract BossPattern[] CreatePatterns();
+
+    // ── Update ─────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Boss update is fully driven by patterns and the periodic drop.
+    /// Does NOT call base.Update() — UpdateMovement() is left empty on purpose.
+    /// </summary>
+    protected override void Update()
     {
-        MoveTowardPlayer();
+        ExecuteCurrentPattern();
+        HandlePeriodicDrop();
     }
 
-    private void MoveTowardPlayer()
+    /// <summary>Intentionally empty — patterns are responsible for all boss movement.</summary>
+    protected override void UpdateMovement() { }
+
+    // ── Pattern System ─────────────────────────────────────────────────────────
+
+    private void ExecuteCurrentPattern()
     {
-        if (m_PlayerTransform == null) return;
+        if (m_CurrentPattern == null) return;
 
-        Vector3 direction = (m_PlayerTransform.position - transform.position).normalized;
-        transform.position += direction * m_MoveSpeed * Time.deltaTime;
-    }
+        m_CurrentPattern.Execute(this, Time.deltaTime);
 
-    public void TakeDamage(int damage)
-    {
-        m_Health -= damage;
-        Debug.Log($"[Boss] HP remaining: {m_Health}");
-
-        if (m_Health <= 0)
-            Die();
-    }
-
-    private void Die()
-    {
-        // Boss drops high-tier weapons — reward for surviving the boss fight
-        if (m_ItemPool != null)
+        if (m_CurrentPattern.IsComplete)
         {
-            WeaponType[] dropTable = { WeaponType.Sword, WeaponType.Spear, WeaponType.Magic };
-            const int k_ItemDropCount = 3;
-            for (int i = 0; i < k_ItemDropCount; i++)
-            {
-                Vector2 offset = Random.insideUnitCircle * 2f;
-                Vector3 dropPos = transform.position + new Vector3(offset.x, 0f, offset.y);
-                WeaponType drop = dropTable[Random.Range(0, dropTable.Length)];
-                Item item = m_ItemPool.Get(dropPos, Quaternion.identity);
-                item.Init(m_ItemPool, drop);
-            }
+            m_CurrentPattern.Exit(this);
+            m_CurrentPatternIndex = (m_CurrentPatternIndex + 1) % m_Patterns.Length;
+            EnterPattern(m_CurrentPatternIndex);
         }
+    }
 
-        Debug.Log("[Boss] Boss defeated.");
-        OnDied?.Invoke(this);
+    private void EnterPattern(int index)
+    {
+        m_CurrentPattern = m_Patterns[index];
+        m_CurrentPattern.Enter(this);
+        Debug.Log($"[Boss] Pattern: {m_CurrentPattern.GetType().Name}");
+    }
 
-        if (m_BossPool != null)
-            m_BossPool.Return(this);
-        else
-            gameObject.SetActive(false);
+    // ── Periodic Drop ──────────────────────────────────────────────────────────
+
+    private void HandlePeriodicDrop()
+    {
+        m_DropTimer += Time.deltaTime;
+        if (m_DropTimer < m_PeriodicDropInterval) return;
+
+        m_DropTimer = 0f;
+        DropSingleItem();
+    }
+
+    private void DropSingleItem()
+    {
+        if (m_ItemPool == null) return;
+
+        WeaponType[] table = DropTable;
+        Vector2      offset   = Random.insideUnitCircle * 3f;
+        Vector3      dropPos  = transform.position + new Vector3(offset.x, 0f, offset.y);
+
+        Item item = m_ItemPool.Get(dropPos, Quaternion.identity);
+        item.Init(m_ItemPool, table[Random.Range(0, table.Length)]);
+        Debug.Log("[Boss] Periodic item dropped.");
+    }
+
+    // ── Player Hit ─────────────────────────────────────────────────────────────
+
+    private void OnTriggerEnter(Collider other)
+    {
+        PlayerCombo combo = other.GetComponentInParent<PlayerCombo>();
+        if (combo != null)
+        {
+            combo.DecrementCombo();
+            Debug.Log("[Boss] Player hit — combo decremented.");
+        }
     }
 }
