@@ -1,5 +1,8 @@
 using UnityEngine;
 
+namespace ProjectSix.Combat
+{
+
 /// <summary>
 /// Listens for EnemySpawner.OnBossPhaseStart, then spawns a boss from BossPool.
 /// When the boss dies, notifies EnemySpawner to restore normal spawning.
@@ -35,11 +38,14 @@ public class BossSpawner : MonoBehaviour
             ? m_BossSpawnPoint.position
             : m_PlayerTransform.position + Vector3.forward * 10f;
 
+        float hpMult    = FloorManager.Instance?.CurrentConfig.MonsterHpMult    ?? 1f;
+        float speedMult = FloorManager.Instance?.CurrentConfig.MonsterSpeedMult ?? 1f;
+
         ChaseBoss boss = m_BossPool.Get(spawnPos, Quaternion.identity);
-        boss.Init(m_BossPool, m_ItemPool, m_PlayerTransform);
+        boss.Init(m_BossPool, m_ItemPool, m_PlayerTransform, hpMult, speedMult);
         boss.OnDied += HandleBossDied;
 
-        Debug.Log("[BossSpawner] Boss spawned.");
+        Debug.Log($"[BossSpawner] Boss spawned (×{hpMult:F1} HP / ×{speedMult:F1} speed).");
     }
 
     private void HandleBossDied(EnemyBase boss)
@@ -48,3 +54,5 @@ public class BossSpawner : MonoBehaviour
         m_EnemySpawner.ExitBossPhase();
     }
 }
+
+} // namespace ProjectSix.Combat

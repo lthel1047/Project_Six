@@ -1,5 +1,8 @@
 using UnityEngine;
 
+namespace ProjectSix.Combat
+{
+
 /// <summary>
 /// Boss locks on to the player's position at Enter(), then charges at high speed.
 /// After the charge (k_ChargeDuration), briefly pauses before the pattern ends.
@@ -7,9 +10,9 @@ using UnityEngine;
 public class ChargePattern : BossPattern
 {
     private const float k_ChargeSpeed    = 10f;
-    private const float k_ChargeDuration = 0.6f; // Fast rush window
+    private const float k_ChargeDuration = 0.6f;
 
-    public override float Duration => 1.5f; // Rush + short pause
+    public override float Duration => 1.5f;
 
     private Vector3 m_ChargeDirection;
 
@@ -28,6 +31,7 @@ public class ChargePattern : BossPattern
 
         if (m_Timer < k_ChargeDuration)
             boss.transform.position += m_ChargeDirection * k_ChargeSpeed * deltaTime;
-        // else: pause until Duration expires, then Boss cycles to next pattern
     }
 }
+
+} // namespace ProjectSix.Combat

@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+namespace ProjectSix.Core
+{
+
 /// <summary>
 /// Generic object pool using a Stack to avoid heap allocations during gameplay.
 /// Instantiate is only called during Prewarm() and as a safety fallback when the pool is exhausted.
@@ -44,14 +47,13 @@ public class ObjectPool<T> : MonoBehaviour where T : Component
         t.rotation = rotation;
         obj.gameObject.SetActive(true);
 
+        (obj as IPoolable)?.OnGetFromPool();
         return obj;
     }
 
-    /// <summary>
-    /// Returns an object to the pool and deactivates it.
-    /// </summary>
     public void Return(T obj)
     {
+        (obj as IPoolable)?.OnReturnToPool();
         obj.gameObject.SetActive(false);
         obj.transform.SetParent(transform);
         m_Pool.Push(obj);
@@ -64,3 +66,5 @@ public class ObjectPool<T> : MonoBehaviour where T : Component
         return obj;
     }
 }
+
+} // namespace ProjectSix.Core

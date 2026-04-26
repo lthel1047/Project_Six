@@ -6,6 +6,10 @@ namespace ProjectSix.Core
     public class NetworkManager : MonoBehaviour
     {
         public static NetworkManager Instance { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
         private INetworkProvider _networkProvider;
 
         private void Awake()
@@ -18,14 +22,14 @@ namespace ProjectSix.Core
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
-            // 네트워크 제공자 초기화 (예: PlayFabProvider)
+            // Initialize network provider (defaults to PlayFabProvider; swap as needed)
             _networkProvider = GetComponent<INetworkProvider>();
             if (_networkProvider == null)
             {
-                Debug.LogError("네트워크 제공자가 없습니다!");
+                Debug.LogError("No INetworkProvider component found!");
             }
 
-            _networkProvider = new PlayFabProvider(); // 예시로 PlayFabProvider를 사용, 필요에 따라 다른 제공자로 교체 가능
+            _networkProvider = new PlayFabProvider();
         }
 
         public async Task<bool> Login()

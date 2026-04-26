@@ -14,7 +14,8 @@ namespace ProjectSix.Core
 
         public SceneType CurrentSceneType { get; protected set; } = SceneType.None;
 
-        protected virtual void Awake()
+        // Start() runs after ALL Awake() calls complete — guarantees GameManager.Instance is set.
+        protected virtual void Start()
         {
             Init();
         }

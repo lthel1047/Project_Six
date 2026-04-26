@@ -1,25 +1,29 @@
 using UnityEngine;
 
+namespace ProjectSix.Combat
+{
+
 /// <summary>
-/// Periodically spawns monsters from the MonsterPool at predefined spawn points.
-/// Tracks total kills — fires OnBossPhaseStart when the kill threshold is reached.
-/// During boss phase, spawn interval and max enemy cap are reduced.
+/// Spawns monsters from MonsterPool at predefined spawn points.
+/// Spawn interval, enemy cap, and kill threshold are driven by FloorManager's current
+/// tier config — Inspector fields serve as fallback when FloorManager is absent.
+/// Uses Update-based timing so the interval can change dynamically between floors.
 /// </summary>
 public class EnemySpawner : MonoBehaviour
 {
     [Header("Pool References")]
     [SerializeField] private MonsterPool m_MonsterPool;
-    [SerializeField] private ItemPool m_ItemPool;
+    [SerializeField] private ItemPool    m_ItemPool;
 
-    [Header("Spawn Settings")]
+    [Header("Spawn Settings (fallback — overridden by FloorManager)")]
     [SerializeField] private Transform[] m_SpawnPoints;
-    [SerializeField] private float m_SpawnInterval = 2f;
-    [SerializeField] private int m_MaxActiveEnemies = 10;
+    [SerializeField] private float m_SpawnInterval    = 2f;
+    [SerializeField] private int   m_MaxActiveEnemies = 10;
 
     [Header("Boss Phase Settings")]
-    [SerializeField] private int m_KillsToSpawnBoss = 20;        // Kills required to trigger boss
-    [SerializeField] private float m_BossPhaseSpawnInterval = 6f; // Slower spawns during boss fight
-    [SerializeField] private int m_BossPhaseMaxEnemies = 3;       // Fewer enemies during boss fight
+    [SerializeField] private int   m_KillsToSpawnBoss        = 20;
+    [SerializeField] private float m_BossPhaseSpawnInterval  = 6f;
+    [SerializeField] private int   m_BossPhaseMaxEnemies     = 3;
 
     [Header("Player Reference")]
     [SerializeField] private Transform m_PlayerTransform;
@@ -27,81 +31,81 @@ public class EnemySpawner : MonoBehaviour
     /// <summary>Fired when the kill threshold is reached. BossSpawner subscribes.</summary>
     public event System.Action OnBossPhaseStart;
 
-    public int TotalKills      => m_TotalKills;
-    public int KillsToSpawnBoss => m_KillsToSpawnBoss;
-    public bool IsBossPhase    => m_IsBossPhase;
+    public int  TotalKills       => m_TotalKills;
+    public int  KillsToSpawnBoss => GetKillsThreshold();
+    public bool IsBossPhase      => m_IsBossPhase;
 
-    private int m_ActiveEnemyCount = 0;
-    private int m_TotalKills = 0;
-    private bool m_IsBossPhase = false;
+    private int   m_ActiveEnemyCount;
+    private int   m_TotalKills;
+    private bool  m_IsBossPhase;
+    private float m_SpawnTimer;
 
-    private void Start()
+    private void Update()
     {
-        InvokeRepeating(nameof(TrySpawn), 0f, m_SpawnInterval);
+        m_SpawnTimer += Time.deltaTime;
+
+        float interval = m_IsBossPhase
+            ? m_BossPhaseSpawnInterval
+            : (FloorManager.Instance?.CurrentConfig.SpawnInterval ?? m_SpawnInterval);
+
+        if (m_SpawnTimer >= interval)
+        {
+            m_SpawnTimer = 0f;
+            TrySpawn();
+        }
     }
 
-    private void OnDisable()
-    {
-        CancelInvoke(nameof(TrySpawn));
-    }
-
-    /// <summary>
-    /// Attempts to spawn a monster if the active count is below the cap.
-    /// Fetches from the pool and injects dependencies before activation.
-    /// </summary>
     private void TrySpawn()
     {
-        int cap = m_IsBossPhase ? m_BossPhaseMaxEnemies : m_MaxActiveEnemies;
+        int cap = m_IsBossPhase
+            ? m_BossPhaseMaxEnemies
+            : (FloorManager.Instance?.CurrentConfig.MaxActiveEnemies ?? m_MaxActiveEnemies);
+
         if (m_ActiveEnemyCount >= cap) return;
         if (m_SpawnPoints == null || m_SpawnPoints.Length == 0) return;
 
-        int index = Random.Range(0, m_SpawnPoints.Length);
-        Transform spawnPoint = m_SpawnPoints[index];
+        Transform spawnPoint = m_SpawnPoints[Random.Range(0, m_SpawnPoints.Length)];
+
+        float hpMult    = FloorManager.Instance?.CurrentConfig.MonsterHpMult    ?? 1f;
+        float speedMult = FloorManager.Instance?.CurrentConfig.MonsterSpeedMult ?? 1f;
 
         Monster monster = m_MonsterPool.Get(spawnPoint.position, spawnPoint.rotation);
-        monster.Init(m_MonsterPool, m_ItemPool, m_PlayerTransform);
+        monster.Init(m_MonsterPool, m_ItemPool, m_PlayerTransform, hpMult, speedMult);
         monster.OnDied += HandleEnemyDied;
 
         m_ActiveEnemyCount++;
     }
 
-    /// <summary>
-    /// Called when any enemy dies. Tracks total kills and triggers boss phase if threshold is met.
-    /// Accepts EnemyBase so this handler works for all current and future monster types.
-    /// </summary>
     private void HandleEnemyDied(EnemyBase enemy)
     {
         enemy.OnDied -= HandleEnemyDied;
         m_ActiveEnemyCount--;
         m_TotalKills++;
 
-        if (!m_IsBossPhase && m_TotalKills >= m_KillsToSpawnBoss)
+        if (!m_IsBossPhase && m_TotalKills >= GetKillsThreshold())
             TriggerBossPhase();
     }
+
+    private int GetKillsThreshold()
+        => FloorManager.Instance?.CurrentConfig.KillsToSpawnBoss ?? m_KillsToSpawnBoss;
 
     private void TriggerBossPhase()
     {
         m_IsBossPhase = true;
-
-        // Restart InvokeRepeating with the slower boss-phase interval
-        CancelInvoke(nameof(TrySpawn));
-        InvokeRepeating(nameof(TrySpawn), 0f, m_BossPhaseSpawnInterval);
-
-        Debug.Log($"[EnemySpawner] Boss phase triggered at {m_TotalKills} kills.");
+        m_SpawnTimer  = 0f;
+        Debug.Log($"[EnemySpawner] Boss phase triggered at {m_TotalKills} kills " +
+                  $"(floor {FloorManager.Instance?.CurrentFloor ?? 0}).");
         OnBossPhaseStart?.Invoke();
     }
 
-    /// <summary>
-    /// Called by BossSpawner when the boss dies. Resets kill count and restores normal spawning.
-    /// </summary>
+    /// <summary>Called by BossSpawner when the boss dies. Resets and resumes normal spawning.</summary>
     public void ExitBossPhase()
     {
         m_IsBossPhase = false;
-        m_TotalKills = 0;
-
-        CancelInvoke(nameof(TrySpawn));
-        InvokeRepeating(nameof(TrySpawn), 0f, m_SpawnInterval);
-
+        m_TotalKills  = 0;
+        m_SpawnTimer  = 0f;
         Debug.Log("[EnemySpawner] Boss phase ended. Normal spawning resumed.");
     }
 }
+
+} // namespace ProjectSix.Combat

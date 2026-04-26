@@ -1,4 +1,8 @@
 using UnityEngine;
+using ProjectSix.Core;
+
+namespace ProjectSix.Combat
+{
 
 /// <summary>
 /// Handles the player's automatic area attack while a combo is active.
@@ -25,34 +29,25 @@ public class PlayerAttack : MonoBehaviour
 
     private PlayerCombo m_PlayerCombo;
     private float m_AttackCooldownTimer = 0f;
-    private int m_MonsterLayerMask;
+    private int   m_MonsterLayerMask;
 
-    // Active weapon stats — defaults to Dagger until first item is picked up
     private float m_AttackRadius = 1.5f;
     private int   m_AttackDamage = 1;
     private float m_AttackRate   = 3f;
 
     private void Awake()
     {
-        m_PlayerCombo = GetComponent<PlayerCombo>();
+        m_PlayerCombo      = GetComponent<PlayerCombo>();
         m_MonsterLayerMask = LayerMask.GetMask("Monster");
     }
 
-    /// <summary>Currently equipped weapon type. Used by IngameUI.</summary>
     public WeaponType EquippedWeapon { get; private set; } = WeaponType.Dagger;
 
-    /// <summary>
-    /// Equips a weapon using base stats only (first pickup, no existing weapon).
-    /// </summary>
     public void EquipWeapon(WeaponType weaponType)
     {
         EquipWeapon(weaponType, 1f, 1f, 1f);
     }
 
-    /// <summary>
-    /// Equips a weapon and applies combo multipliers on top of its base stats.
-    /// Called by PlayerController when the player combines two weapons.
-    /// </summary>
     public void EquipWeapon(WeaponType weaponType, float damageMult, float radiusMult, float rateMult)
     {
         foreach (WeaponStats stats in m_WeaponStats)
@@ -72,10 +67,9 @@ public class PlayerAttack : MonoBehaviour
 
     private void Update()
     {
-        // Skip attack logic entirely when the 3-second combo is not active
         if (!m_PlayerCombo.IsComboActive)
         {
-            m_AttackCooldownTimer = 0f; // Reset cooldown when combo breaks
+            m_AttackCooldownTimer = 0f;
             return;
         }
 
@@ -87,9 +81,6 @@ public class PlayerAttack : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Damages all monsters within m_AttackRadius using a non-allocating overlap query.
-    /// </summary>
     private void PerformAreaAttack()
     {
         int hitCount = Physics.OverlapSphereNonAlloc(
@@ -99,10 +90,8 @@ public class PlayerAttack : MonoBehaviour
 
         for (int i = 0; i < hitCount; i++)
         {
-            // EnemyBase covers Monster, Boss, and all future subtypes — single check
-            EnemyBase enemy = s_HitBuffer[i].GetComponentInParent<EnemyBase>();
-            if (enemy != null)
-                enemy.TakeDamage(m_AttackDamage);
+            IDamageable target = s_HitBuffer[i].GetComponentInParent<IDamageable>();
+            target?.TakeDamage(m_AttackDamage);
         }
     }
 
@@ -112,3 +101,5 @@ public class PlayerAttack : MonoBehaviour
         Gizmos.DrawWireSphere(transform.position, m_AttackRadius);
     }
 }
+
+} // namespace ProjectSix.Combat

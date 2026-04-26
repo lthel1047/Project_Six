@@ -6,12 +6,12 @@ namespace ProjectSix.Core
     {
         public override void Init()
         {
-            // 로비 UI 초기화
+            // Lobby UI init
         }
 
         public void SetUserInfor(string userName)
         {
-            // 사용자 정보 설정
+            // Set user info
             Debug.Log($"User Info Set: {userName}");
         }
     }

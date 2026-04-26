@@ -1,32 +1,33 @@
 using UnityEngine;
+using ProjectSix.Core;
+
+namespace ProjectSix.Combat
+{
 
 /// <summary>
 /// Manages the player's 3-second combo system: timer, combo count, and scale inflation.
-/// The timer never pauses — it runs through floor transitions and all other game states.
+/// Implements IChainable so EchoSyncSystem can substitute this with a different implementation.
 /// </summary>
-public class PlayerCombo : MonoBehaviour
+public class PlayerCombo : MonoBehaviour, IChainable
 {
-    private const float k_ComboDuration = 3.0f;  // The core 3-second rule
-    private const float k_ScalePerCombo = 0.05f; // Character grows 5% per combo stack
+    private const float k_ComboDuration = 3.0f;
+    private const float k_ScalePerCombo = 0.05f;
 
-    private int m_ComboCount = 0;
+    private int   m_ComboCount = 0;
     private float m_ComboTimer = 0f;
     private Vector3 m_InitialScale;
 
-    /// <summary>
-    /// True while the 3-second timer is still running (weapon/attack is active).
-    /// </summary>
-    public bool IsComboActive => m_ComboTimer > 0f;
+    // IChainable
+    public int   ChainCount    => m_ComboCount;
+    public float ChainTimer    => m_ComboTimer;
+    public bool  IsChainActive => m_ComboTimer > 0f;
+    public event System.Action       OnChainExpired;
+    public event System.Action<int>  OnChainCountChanged;
 
-    /// <summary>
-    /// Remaining time on the current combo timer. Used by UI to display the countdown.
-    /// </summary>
-    public float ComboTimer => m_ComboTimer;
-
-    /// <summary>
-    /// Current consecutive combo count.
-    /// </summary>
-    public int ComboCount => m_ComboCount;
+    // Legacy aliases kept for IngameUI / PlayerAttack backward compat
+    public bool  IsComboActive => IsChainActive;
+    public float ComboTimer    => ChainTimer;
+    public int   ComboCount    => ChainCount;
 
     private void Start()
     {
@@ -38,9 +39,6 @@ public class PlayerCombo : MonoBehaviour
         HandleComboTimer();
     }
 
-    /// <summary>
-    /// Counts down the timer each frame. Resets combo on expiry.
-    /// </summary>
     private void HandleComboTimer()
     {
         if (!IsComboActive) return;
@@ -50,53 +48,46 @@ public class PlayerCombo : MonoBehaviour
             ResetCombo();
     }
 
-    /// <summary>
-    /// Called by PlayerController when the player picks up an item.
-    /// Resets the 3-second timer and increments the combo.
-    /// </summary>
-    public void AcquireItem()
+    // IChainable impl
+    public void AcquireChain()
     {
         m_ComboTimer = k_ComboDuration;
         m_ComboCount++;
         UpdateComboInflation();
-        Debug.Log($"Item acquired. Combo: {m_ComboCount}");
+        OnChainCountChanged?.Invoke(m_ComboCount);
+        Debug.Log($"Chain acquired. Count: {m_ComboCount}");
     }
 
-    /// <summary>
-    /// Called when the boss hits the player. Reduces combo count by one step.
-    /// If combo reaches zero, the combo expires entirely.
-    /// </summary>
-    public void DecrementCombo()
+    public void DecrementChain()
     {
-        if (!IsComboActive) return;
-
+        if (!IsChainActive) return;
         m_ComboCount = Mathf.Max(0, m_ComboCount - 1);
-
-        if (m_ComboCount == 0)
-            ResetCombo();
-        else
-            UpdateComboInflation();
-
-        Debug.Log($"[Combo] Boss hit! Combo: {m_ComboCount}");
+        if (m_ComboCount == 0) ForceExpire();
+        else UpdateComboInflation();
+        OnChainCountChanged?.Invoke(m_ComboCount);
+        Debug.Log($"[Chain] Boss hit! Count: {m_ComboCount}");
     }
 
-    /// <summary>
-    /// Resets combo count, timer, and character scale to their base values.
-    /// </summary>
+    public void ForceExpire() => ResetCombo();
+
+    // Legacy bridge so PlayerController doesn't need changing
+    public void AcquireItem()     => AcquireChain();
+    public void DecrementCombo()  => DecrementChain();
+
     private void ResetCombo()
     {
-        Debug.Log($"Combo expired. Final combo: {m_ComboCount}");
+        Debug.Log($"Chain expired. Final: {m_ComboCount}");
         m_ComboCount = 0;
         m_ComboTimer = 0f;
         transform.localScale = m_InitialScale;
+        OnChainExpired?.Invoke();
     }
 
-    /// <summary>
-    /// Scales the character up by k_ScalePerCombo for each combo stack.
-    /// </summary>
     private void UpdateComboInflation()
     {
         float scaleMultiplier = 1.0f + (m_ComboCount * k_ScalePerCombo);
         transform.localScale = m_InitialScale * scaleMultiplier;
     }
 }
+
+} // namespace ProjectSix.Combat

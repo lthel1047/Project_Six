@@ -6,6 +6,10 @@ namespace ProjectSix.Core
     {
         public static UIManager Instance { get; private set; }
 
+        // Domain Reload off: reset static each play session (RULE-01)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
         private Canvas _rootCanvas;
 
         private void Awake()
@@ -28,7 +32,7 @@ namespace ProjectSix.Core
             var prefab = Resources.Load<T>(resourcePath);
             if (prefab == null)
             {
-                Debug.LogError($"UI 프리팹을 찾을 수 없습니다: {resourcePath}");
+                Debug.LogError($"UI prefab not found: {resourcePath}");
                 return null;
             }
 
@@ -37,7 +41,7 @@ namespace ProjectSix.Core
                 _rootCanvas = FindObjectOfType<Canvas>();
                 if(_rootCanvas == null)
                 {
-                    Debug.LogError("루트 캔버스가 없습니다!");
+                    Debug.LogError("No root canvas found!");
                     return null;
                 }
             }

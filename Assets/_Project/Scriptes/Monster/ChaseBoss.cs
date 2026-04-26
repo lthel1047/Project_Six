@@ -1,3 +1,8 @@
+using UnityEngine;
+
+namespace ProjectSix.Combat
+{
+
 /// <summary>
 /// First concrete boss. Cycles between chasing and charging at the player.
 /// To create a new boss type, extend Boss and override CreatePatterns() only.
@@ -6,10 +11,11 @@ public class ChaseBoss : Boss
 {
     private BossPool m_Pool;
 
-    public void Init(BossPool pool, ItemPool itemPool, UnityEngine.Transform playerTransform)
+    public void Init(BossPool pool, ItemPool itemPool, Transform playerTransform,
+                     float hpMult = 1f, float speedMult = 1f)
     {
         m_Pool = pool;
-        InitBossBase(itemPool, playerTransform);
+        InitBossBase(itemPool, playerTransform, hpMult, speedMult);
     }
 
     protected override BossPattern[] CreatePatterns() => new BossPattern[]
@@ -26,3 +32,5 @@ public class ChaseBoss : Boss
             gameObject.SetActive(false);
     }
 }
+
+} // namespace ProjectSix.Combat

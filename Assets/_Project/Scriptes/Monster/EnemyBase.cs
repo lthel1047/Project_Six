@@ -1,51 +1,53 @@
 using UnityEngine;
+using ProjectSix.Core;
+
+namespace ProjectSix.Combat
+{
 
 /// <summary>
 /// Abstract base for all enemies (monsters and bosses).
-/// Handles HP, damage intake, death sequence, and item drops.
+/// Implements IDamageable so PlayerAttack can target any enemy type via interface.
 /// Subclasses implement UpdateMovement() and ReturnToPool() only.
-/// New enemy types require no changes to this class.
 /// </summary>
-public abstract class EnemyBase : MonoBehaviour
+public abstract class EnemyBase : MonoBehaviour, IDamageable
 {
-    [SerializeField] protected int   m_BaseHealth = 3;
-    [SerializeField] protected float m_MoveSpeed  = 2f;
+    [SerializeField] protected int   m_BaseHealth    = 3;
+    [SerializeField] protected float m_BaseMoveSpeed = 2f;
 
-    protected int       m_Health;
+    protected int   m_Health;
+    protected float m_MoveSpeed;   // runtime = m_BaseMoveSpeed * speedMult, set in InitBase
+
     protected Transform m_PlayerTransform;
     protected ItemPool  m_ItemPool;
 
-    /// <summary>Weapon types this enemy can drop. Defined per subclass.</summary>
+    /// <summary>Weapon types this enemy can drop (fallback when FloorManager is absent).</summary>
     protected abstract WeaponType[] DropTable { get; }
 
-    /// <summary>How many items drop on death. Defined per subclass.</summary>
+    /// <summary>How many items drop on death.</summary>
     protected abstract int ItemDropCount { get; }
 
     /// <summary>Fired just before the enemy is returned to its pool.</summary>
     public event System.Action<EnemyBase> OnDied;
 
-    // ── Initialization ─────────────────────────────────────────────────────────
+    // IDamageable
+    public int  CurrentHealth => m_Health;
+    public bool IsDead        => m_Health <= 0;
 
-    /// <summary>Exposed for BossPatterns that need to read boss position/speed.</summary>
     public Transform PlayerTransform => m_PlayerTransform;
     public float     MoveSpeed       => m_MoveSpeed;
 
-    protected void InitBase(ItemPool itemPool, Transform playerTransform)
+    protected void InitBase(ItemPool itemPool, Transform playerTransform,
+                            float hpMult = 1f, float speedMult = 1f)
     {
         m_ItemPool        = itemPool;
         m_PlayerTransform = playerTransform;
-        m_Health          = m_BaseHealth;
+        m_Health          = Mathf.Max(1, Mathf.RoundToInt(m_BaseHealth * hpMult));
+        m_MoveSpeed       = m_BaseMoveSpeed * speedMult;
     }
 
-    // ── Update ─────────────────────────────────────────────────────────────────
-
-    // Virtual so Boss can override and drive its own update (pattern system).
     protected virtual void Update() => UpdateMovement();
 
-    /// <summary>Movement AI. Implemented differently per enemy type.</summary>
     protected abstract void UpdateMovement();
-
-    // ── Combat ─────────────────────────────────────────────────────────────────
 
     public void TakeDamage(int damage)
     {
@@ -53,8 +55,6 @@ public abstract class EnemyBase : MonoBehaviour
         if (m_Health <= 0)
             Die();
     }
-
-    // ── Death ──────────────────────────────────────────────────────────────────
 
     private void Die()
     {
@@ -67,17 +67,32 @@ public abstract class EnemyBase : MonoBehaviour
     {
         if (m_ItemPool == null) return;
 
-        WeaponType[] table = DropTable;
         for (int i = 0; i < ItemDropCount; i++)
         {
             Vector2 offset  = Random.insideUnitCircle * 1.5f;
             Vector3 dropPos = transform.position + new Vector3(offset.x, 0f, offset.y);
 
+            var (type, element) = PickOneDrop();
             Item item = m_ItemPool.Get(dropPos, Quaternion.identity);
-            item.Init(m_ItemPool, table[Random.Range(0, table.Length)]);
+            item.Init(m_ItemPool, type, element);
         }
     }
 
-    /// <summary>Returns this enemy to its type-specific pool. Implemented per subclass.</summary>
+    /// <summary>
+    /// Returns one (WeaponType, ElementType) pair for a drop.
+    /// Default uses FloorManager's monster table; falls back to the subclass DropTable array.
+    /// Boss overrides this to use the boss-specific table.
+    /// </summary>
+    protected virtual (WeaponType type, ElementType element) PickOneDrop()
+    {
+        if (FloorManager.Instance != null)
+            return FloorManager.Instance.PickMonsterDrop();
+
+        WeaponType[] table = DropTable;
+        return (table[Random.Range(0, table.Length)], ElementType.None);
+    }
+
     protected abstract void ReturnToPool();
 }
+
+} // namespace ProjectSix.Combat

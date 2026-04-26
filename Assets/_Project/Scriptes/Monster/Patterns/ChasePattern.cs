@@ -1,5 +1,8 @@
 using UnityEngine;
 
+namespace ProjectSix.Combat
+{
+
 /// <summary>
 /// Boss slowly chases the player for Duration seconds.
 /// Used as the idle/transition phase between aggressive patterns.
@@ -18,3 +21,5 @@ public class ChasePattern : BossPattern
         boss.transform.position += dir * boss.MoveSpeed * deltaTime;
     }
 }
+
+} // namespace ProjectSix.Combat

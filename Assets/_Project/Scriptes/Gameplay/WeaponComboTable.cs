@@ -1,5 +1,8 @@
 using UnityEngine;
 
+namespace ProjectSix.Combat
+{
+
 /// <summary>
 /// Lookup table for weapon combination results.
 /// When the player picks up a weapon while already holding one,
@@ -78,3 +81,5 @@ public class WeaponComboTable : MonoBehaviour
         };
     }
 }
+
+} // namespace ProjectSix.Combat

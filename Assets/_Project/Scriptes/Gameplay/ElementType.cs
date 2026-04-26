@@ -1,3 +1,6 @@
+namespace ProjectSix.Combat
+{
+
 /// <summary>
 /// Elemental affinity for items and weapons.
 /// None = no element (standard weapon behavior).
@@ -10,3 +13,5 @@ public enum ElementType
     Lightning = 2,
     Ice       = 3,
 }
+
+} // namespace ProjectSix.Combat

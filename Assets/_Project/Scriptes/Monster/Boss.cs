@@ -1,5 +1,8 @@
 using UnityEngine;
 
+namespace ProjectSix.Combat
+{
+
 /// <summary>
 /// Abstract base for all bosses. Extends EnemyBase and adds:
 ///   - Pattern system: cycles through BossPattern[] returned by CreatePatterns()
@@ -25,15 +28,10 @@ public abstract class Boss : EnemyBase
     private BossPattern   m_CurrentPattern;
     private float         m_DropTimer;
 
-    // ── Initialization ─────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Concrete bosses call this instead of InitBase().
-    /// Sets up the base enemy state and initializes the pattern cycle.
-    /// </summary>
-    protected void InitBossBase(ItemPool itemPool, Transform playerTransform)
+    protected void InitBossBase(ItemPool itemPool, Transform playerTransform,
+                               float hpMult = 1f, float speedMult = 1f)
     {
-        InitBase(itemPool, playerTransform);
+        InitBase(itemPool, playerTransform, hpMult, speedMult);
         m_DropTimer = 0f;
         m_Patterns  = CreatePatterns();
 
@@ -41,10 +39,7 @@ public abstract class Boss : EnemyBase
             EnterPattern(0);
     }
 
-    /// <summary>Returns the ordered list of patterns this boss cycles through.</summary>
     protected abstract BossPattern[] CreatePatterns();
-
-    // ── Update ─────────────────────────────────────────────────────────────────
 
     /// <summary>
     /// Boss update is fully driven by patterns and the periodic drop.
@@ -58,8 +53,6 @@ public abstract class Boss : EnemyBase
 
     /// <summary>Intentionally empty — patterns are responsible for all boss movement.</summary>
     protected override void UpdateMovement() { }
-
-    // ── Pattern System ─────────────────────────────────────────────────────────
 
     private void ExecuteCurrentPattern()
     {
@@ -82,8 +75,6 @@ public abstract class Boss : EnemyBase
         Debug.Log($"[Boss] Pattern: {m_CurrentPattern.GetType().Name}");
     }
 
-    // ── Periodic Drop ──────────────────────────────────────────────────────────
-
     private void HandlePeriodicDrop()
     {
         m_DropTimer += Time.deltaTime;
@@ -97,18 +88,26 @@ public abstract class Boss : EnemyBase
     {
         if (m_ItemPool == null) return;
 
-        WeaponType[] table = DropTable;
-        Vector2      offset   = Random.insideUnitCircle * 3f;
-        Vector3      dropPos  = transform.position + new Vector3(offset.x, 0f, offset.y);
+        Vector2 offset  = Random.insideUnitCircle * 3f;
+        Vector3 dropPos = transform.position + new Vector3(offset.x, 0f, offset.y);
 
+        var (type, element) = PickOneDrop();
         Item item = m_ItemPool.Get(dropPos, Quaternion.identity);
-        item.Init(m_ItemPool, table[Random.Range(0, table.Length)]);
+        item.Init(m_ItemPool, type, element);
         Debug.Log("[Boss] Periodic item dropped.");
     }
 
-    // ── Player Hit ─────────────────────────────────────────────────────────────
+    // Boss drops use the boss-specific floor table, not the monster table.
+    protected override (WeaponType type, ElementType element) PickOneDrop()
+    {
+        if (FloorManager.Instance != null)
+            return FloorManager.Instance.PickBossDrop();
 
-    private void OnTriggerEnter(Collider other)
+        WeaponType[] table = DropTable;
+        return (table[Random.Range(0, table.Length)], ElementType.None);
+    }
+
+    private void OnTriggerEnter(UnityEngine.Collider other)
     {
         PlayerCombo combo = other.GetComponentInParent<PlayerCombo>();
         if (combo != null)
@@ -118,3 +117,5 @@ public abstract class Boss : EnemyBase
         }
     }
 }
+
+} // namespace ProjectSix.Combat

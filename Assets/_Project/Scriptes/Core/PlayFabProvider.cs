@@ -9,7 +9,7 @@ namespace ProjectSix.Core
         public async Task<bool> AuthenticateAsync()
         {
             var tcs = new TaskCompletionSource<bool>();
-            // PlayFab 로그인/인증 로직
+            // PlayFab login / auth
             var request = new PlayFab.ClientModels.LoginWithCustomIDRequest
             {
                 CustomId = SystemInfo.deviceUniqueIdentifier,
@@ -18,11 +18,11 @@ namespace ProjectSix.Core
 
             PlayFabClientAPI.LoginWithCustomID(request, result =>
             {
-                Debug.Log("PlayFab 로그인 성공");
+                Debug.Log("PlayFab login successful");
                 tcs.SetResult(true);
             }, error =>
             {
-                Debug.LogError($"PlayFab 로그인 실패: {error.GenerateErrorReport()}");
+                Debug.LogError($"PlayFab login failed: {error.GenerateErrorReport()}");
                 tcs.SetResult(false);
             });
 
@@ -31,13 +31,13 @@ namespace ProjectSix.Core
 
         public async Task<T> LoadUserDataAsync<T>(string key)
         {
-            await Task.Yield(); // 비동기 메서드로 만들기 위해 추가
+            await Task.Yield(); // required to satisfy async signature
             return default;
-        
+
         }
         public async Task<bool> SaveUserDataAsync<T>(string key, T data)
         {
-            await Task.Yield(); // 비동기 메서드로 만들기 위해 추가
+            await Task.Yield(); // required to satisfy async signature
             return true;
         }
 

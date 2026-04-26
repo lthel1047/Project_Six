@@ -1,5 +1,8 @@
 using UnityEngine;
 
+namespace ProjectSix.Combat
+{
+
 /// <summary>
 /// Represents a poolable item the player can pick up.
 /// Carries a WeaponType and ElementType — both are read by PlayerController on pickup.
@@ -8,7 +11,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public class Item : MonoBehaviour
 {
-    private ItemPool m_Pool;
+    private ProjectSix.Core.ObjectPool<Item> m_Pool;
 
     public WeaponType  WeaponType  { get; private set; }
     public ElementType ElementType { get; private set; }
@@ -16,7 +19,7 @@ public class Item : MonoBehaviour
     /// <summary>
     /// Called after fetching from the pool.
     /// </summary>
-    public void Init(ItemPool pool, WeaponType weaponType, ElementType elementType = ElementType.None)
+    public void Init(ProjectSix.Core.ObjectPool<Item> pool, WeaponType weaponType, ElementType elementType = ElementType.None)
     {
         m_Pool      = pool;
         WeaponType  = weaponType;
@@ -34,3 +37,5 @@ public class Item : MonoBehaviour
             gameObject.SetActive(false);
     }
 }
+
+} // namespace ProjectSix.Combat

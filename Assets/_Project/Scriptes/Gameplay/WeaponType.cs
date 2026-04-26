@@ -1,5 +1,8 @@
 using UnityEngine;
 
+namespace ProjectSix.Combat
+{
+
 /// <summary>
 /// All weapon types available in the game, ordered roughly by power tier.
 /// </summary>
@@ -22,3 +25,5 @@ public struct WeaponStats
     public int   Damage;
     public float AttackRate;   // Attacks per second
 }
+
+} // namespace ProjectSix.Combat
