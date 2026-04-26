@@ -33,10 +33,18 @@ public class IngameScene : BaseScene
     /// </summary>
     private void EnsureHUD()
     {
-        if (FindObjectOfType<IngameUI>() != null) return;
+        var hud = FindObjectOfType<IngameUI>();
 
-        var hudGO = new GameObject("IngameHUD_Auto");
-        var hud   = hudGO.AddComponent<IngameUI>();
+        if (hud == null)
+        {
+            var hudGO = new GameObject("IngameHUD_Auto");
+            hud = hudGO.AddComponent<IngameUI>();
+#if UNITY_EDITOR
+            hudGO.AddComponent<DebugCheats>();
+#endif
+        }
+
+        // Always call Init — guard inside prevents double-execution.
         hud.Init();
     }
 

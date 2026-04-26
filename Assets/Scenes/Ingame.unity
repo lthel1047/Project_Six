@@ -331,7 +331,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fcd114a4e515e7541aa19bf212cbb916, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossPool
-  m_Prefab: {fileID: 5113929977416302425, guid: dcf11bb0e06c8cb42bd38a9d5f62cd33, type: 3}
+  m_Prefab: {fileID: 5584604200539122955, guid: dcf11bb0e06c8cb42bd38a9d5f62cd33, type: 3}
   m_InitialSize: 10
 --- !u!1 &300612127
 GameObject:
@@ -650,7 +650,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &382218497
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1119,6 +1119,50 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!1 &927832204
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 927832206}
+  - component: {fileID: 927832205}
+  m_Layer: 0
+  m_Name: FloorManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &927832205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 927832204}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad531812c47f75a4690a7d855b33dea7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectSix.Combat.FloorManager
+--- !u!4 &927832206
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 927832204}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &944709156
 GameObject:
   m_ObjectHideFlags: 0
@@ -1664,6 +1708,7 @@ GameObject:
   - component: {fileID: 1538264945}
   - component: {fileID: 1538264944}
   - component: {fileID: 1538264943}
+  - component: {fileID: 1538264949}
   - component: {fileID: 1538264948}
   m_Layer: 0
   m_Name: Player
@@ -1726,6 +1771,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   m_MoveSpeed: 5
+  m_ComboTable: {fileID: 0}
 --- !u!54 &1538264946
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1800,6 +1846,79 @@ MonoBehaviour:
   m_DefaultActionMap: 
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 1122644222}
+--- !u!114 &1538264949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1538264942}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba7e65b17055f4a4cbe17feb7b61b1d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectSix.Combat.WeaponComboTable
+  m_Entries:
+  - WeaponA: 0
+    WeaponB: 0
+    ComboName: Twin Daggers
+    DamageMultiplier: 1.5
+    RadiusMultiplier: 1
+    AttackRateMultiplier: 1.3
+  - WeaponA: 1
+    WeaponB: 1
+    ComboName: Greatsword
+    DamageMultiplier: 2
+    RadiusMultiplier: 1.3
+    AttackRateMultiplier: 0.7
+  - WeaponA: 2
+    WeaponB: 2
+    ComboName: Twin Spears
+    DamageMultiplier: 1.5
+    RadiusMultiplier: 2
+    AttackRateMultiplier: 0.8
+  - WeaponA: 3
+    WeaponB: 3
+    ComboName: Arcane Storm
+    DamageMultiplier: 2.5
+    RadiusMultiplier: 3
+    AttackRateMultiplier: 0.5
+  - WeaponA: 0
+    WeaponB: 1
+    ComboName: Short Sword+
+    DamageMultiplier: 1.3
+    RadiusMultiplier: 1.2
+    AttackRateMultiplier: 1.1
+  - WeaponA: 0
+    WeaponB: 2
+    ComboName: Halberd
+    DamageMultiplier: 1.3
+    RadiusMultiplier: 1.5
+    AttackRateMultiplier: 0.9
+  - WeaponA: 0
+    WeaponB: 3
+    ComboName: Magic Edge
+    DamageMultiplier: 1.5
+    RadiusMultiplier: 1.5
+    AttackRateMultiplier: 1
+  - WeaponA: 1
+    WeaponB: 2
+    ComboName: Glaive
+    DamageMultiplier: 1.5
+    RadiusMultiplier: 1.8
+    AttackRateMultiplier: 0.8
+  - WeaponA: 1
+    WeaponB: 3
+    ComboName: Runesword
+    DamageMultiplier: 2
+    RadiusMultiplier: 1.5
+    AttackRateMultiplier: 0.8
+  - WeaponA: 2
+    WeaponB: 3
+    ComboName: Magic Lance
+    DamageMultiplier: 2
+    RadiusMultiplier: 2.5
+    AttackRateMultiplier: 0.7
 --- !u!1 &1698310370
 GameObject:
   m_ObjectHideFlags: 0
@@ -2237,12 +2356,7 @@ MonoBehaviour:
   m_PlayerCombo: {fileID: 1538264944}
   m_PlayerAttack: {fileID: 1538264943}
   m_EnemySpawner: {fileID: 1709482044}
-  m_TimerFillBar: {fileID: 818884177}
-  m_TimerText: {fileID: 1733841815}
-  m_ComboText: {fileID: 300612130}
-  m_WeaponText: {fileID: 578905606}
-  m_KillText: {fileID: 67024714}
-  m_BossAlertPanel: {fileID: 1212923155}
+  m_ItemDropper: {fileID: 1920648102}
 --- !u!114 &1921281762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2448,5 +2562,6 @@ SceneRoots:
   - {fileID: 1920648100}
   - {fileID: 504168758}
   - {fileID: 375099641}
+  - {fileID: 927832206}
   - {fileID: 1921281765}
   - {fileID: 2054796559}

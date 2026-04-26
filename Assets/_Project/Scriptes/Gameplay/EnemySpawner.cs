@@ -98,6 +98,14 @@ public class EnemySpawner : MonoBehaviour
         OnBossPhaseStart?.Invoke();
     }
 
+    /// <summary>Debug cheat: immediately trigger boss phase regardless of kill count.</summary>
+    public void ForceBossPhase()
+    {
+        if (m_IsBossPhase) return;
+        m_TotalKills = GetKillsThreshold();
+        TriggerBossPhase();
+    }
+
     /// <summary>Called by BossSpawner when the boss dies. Resets and resumes normal spawning.</summary>
     public void ExitBossPhase()
     {

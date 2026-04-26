@@ -29,6 +29,9 @@ public class PlayerCombo : MonoBehaviour, IChainable
     public float ComboTimer    => ChainTimer;
     public int   ComboCount    => ChainCount;
 
+    /// <summary>Freeze the 3-second timer at full. Toggle via DebugCheats (F6).</summary>
+    public bool GodMode { get; set; }
+
     private void Start()
     {
         m_InitialScale = transform.localScale;
@@ -42,6 +45,8 @@ public class PlayerCombo : MonoBehaviour, IChainable
     private void HandleComboTimer()
     {
         if (!IsComboActive) return;
+
+        if (GodMode) { m_ComboTimer = k_ComboDuration; return; }
 
         m_ComboTimer -= Time.deltaTime;
         if (m_ComboTimer <= 0f)

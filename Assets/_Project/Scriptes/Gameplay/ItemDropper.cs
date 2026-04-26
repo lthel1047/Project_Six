@@ -20,6 +20,11 @@ public class ItemDropper : MonoBehaviour
 
     private float m_Timer = 0f;
 
+    /// <summary>Seconds until the next automatic drop. -1 when combo is active (no drop scheduled).</summary>
+    public float NextDropIn => (m_PlayerCombo != null && !m_PlayerCombo.IsComboActive)
+        ? Mathf.Max(0f, m_DropInterval - m_Timer)
+        : -1f;
+
     // ItemDropper only supplies low-tier weapons — keeps early game pressure alive
     private static readonly WeaponType[] k_DropTable = { WeaponType.Dagger, WeaponType.Sword };
 
