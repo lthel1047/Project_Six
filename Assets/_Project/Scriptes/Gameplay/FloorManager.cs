@@ -41,6 +41,17 @@ public class FloorManager : MonoBehaviour
         OnFloorChanged?.Invoke(CurrentFloor);
     }
 
+    /// <summary>
+    /// Resets the floor counter back to 1.
+    /// Called by GameOverHandler before reloading the Ingame scene.
+    /// </summary>
+    public void ResetToFloor1()
+    {
+        CurrentFloor = 1;
+        Debug.Log("[FloorManager] Floor reset to 1 — memory wiped.");
+        OnFloorChanged?.Invoke(CurrentFloor);
+    }
+
     // ── Drop Pickers ───────────────────────────────────────────────────────────
 
     public (WeaponType type, ElementType element) PickMonsterDrop()

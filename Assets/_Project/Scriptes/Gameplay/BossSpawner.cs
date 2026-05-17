@@ -17,6 +17,10 @@ public class BossSpawner : MonoBehaviour
     [SerializeField] private Transform    m_PlayerTransform;
     [SerializeField] private Transform    m_BossSpawnPoint;
 
+    [Header("Stair Settings")]
+    [Tooltip("Where the staircase spawns after the boss dies. Leave null = boss death position.")]
+    [SerializeField] private Transform m_StairSpawnPoint;
+
     private void Start()
     {
         m_EnemySpawner.OnBossPhaseStart += HandleBossPhaseStart;
@@ -52,6 +56,17 @@ public class BossSpawner : MonoBehaviour
     {
         boss.OnDied -= HandleBossDied;
         m_EnemySpawner.ExitBossPhase();
+        SpawnStaircase(boss.transform.position);
+    }
+
+    private void SpawnStaircase(Vector3 bossDeathPos)
+    {
+        Vector3 spawnPos = m_StairSpawnPoint != null
+            ? m_StairSpawnPoint.position
+            : bossDeathPos + Vector3.forward * 2f;
+
+        StairController.Spawn(spawnPos);
+        Debug.Log($"[BossSpawner] Staircase spawned at {spawnPos}.");
     }
 }
 

@@ -110,11 +110,17 @@ public abstract class Boss : EnemyBase
     private void OnTriggerEnter(UnityEngine.Collider other)
     {
         PlayerCombo combo = other.GetComponentInParent<PlayerCombo>();
-        if (combo != null)
-        {
-            combo.DecrementCombo();
-            Debug.Log("[Boss] Player hit — combo decremented.");
-        }
+        if (combo == null) return;
+
+        PlayerHitHandler hitHandler = other.GetComponentInParent<PlayerHitHandler>();
+
+        // If iframes are active skip everything — player is still recovering
+        if (hitHandler != null && hitHandler.IsInvincible) return;
+
+        // Knockback + hit flash first, then decrement combo
+        hitHandler?.TakeHit(transform.position);
+        combo.DecrementCombo();
+        Debug.Log("[Boss] Player hit — knockback + combo decremented.");
     }
 }
 

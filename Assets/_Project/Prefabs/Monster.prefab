@@ -139,7 +139,7 @@ CapsuleCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
@@ -160,6 +160,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Monster
   m_BaseHealth: 3
-  m_MoveSpeed: 2
+  m_BaseMoveSpeed: 2
   m_SeparationRadius: 1.2
   m_SeparationStrength: 2

@@ -40,6 +40,34 @@ public class EnemySpawner : MonoBehaviour
     private bool  m_IsBossPhase;
     private float m_SpawnTimer;
 
+    private void Start()
+    {
+        // Subscribe to floor changes so kill count resets on each new floor.
+        if (FloorManager.Instance != null)
+            FloorManager.Instance.OnFloorChanged += HandleFloorChanged;
+    }
+
+    private void OnDestroy()
+    {
+        if (FloorManager.Instance != null)
+            FloorManager.Instance.OnFloorChanged -= HandleFloorChanged;
+    }
+
+    private void HandleFloorChanged(int _) => ResetForNewFloor();
+
+    /// <summary>
+    /// Clears kill progress and boss-phase state so normal spawning resumes
+    /// on the new floor. Called automatically via FloorManager.OnFloorChanged.
+    /// </summary>
+    public void ResetForNewFloor()
+    {
+        m_IsBossPhase      = false;
+        m_TotalKills       = 0;
+        m_ActiveEnemyCount = 0;
+        m_SpawnTimer       = 0f;
+        Debug.Log("[EnemySpawner] Reset for new floor.");
+    }
+
     private void Update()
     {
         m_SpawnTimer += Time.deltaTime;

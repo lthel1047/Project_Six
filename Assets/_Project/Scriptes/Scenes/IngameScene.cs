@@ -6,11 +6,14 @@ namespace ProjectSix.Core
 
 /// <summary>
 /// Entry point for the Ingame scene.
-/// Starts the enemy spawner and creates the HUD if one isn't already in the scene.
+/// Starts the enemy spawner, creates the HUD, and wires up the game-over trigger.
 /// </summary>
 public class IngameScene : BaseScene
 {
     [SerializeField] private EnemySpawner m_EnemySpawner;
+
+    // Cached reference so we can unsubscribe cleanly on Clear().
+    private PlayerCombo m_PlayerCombo;
 
     protected override void Init()
     {
@@ -25,6 +28,27 @@ public class IngameScene : BaseScene
             Debug.LogWarning("IngameScene: EnemySpawner reference missing — spawning disabled.");
 
         EnsureHUD();
+        WireGameOver();
+    }
+
+    /// <summary>
+    /// Subscribes to PlayerCombo.OnChainExpired so that timer expiry triggers
+    /// GameOverHandler.TriggerDeath() — "you have forgotten everything".
+    /// </summary>
+    private void WireGameOver()
+    {
+        m_PlayerCombo = FindObjectOfType<PlayerCombo>();
+        if (m_PlayerCombo == null)
+        {
+            Debug.LogWarning("IngameScene: PlayerCombo not found — game-over trigger inactive.");
+            return;
+        }
+        m_PlayerCombo.OnChainExpired += HandleChainExpired;
+    }
+
+    private void HandleChainExpired()
+    {
+        GameOverHandler.Instance?.TriggerDeath();
     }
 
     /// <summary>
@@ -52,6 +76,10 @@ public class IngameScene : BaseScene
     {
         if (m_EnemySpawner != null)
             m_EnemySpawner.enabled = false;
+
+        // Unsubscribe to avoid duplicate triggers if Clear is called before scene unload.
+        if (m_PlayerCombo != null)
+            m_PlayerCombo.OnChainExpired -= HandleChainExpired;
     }
 }
 

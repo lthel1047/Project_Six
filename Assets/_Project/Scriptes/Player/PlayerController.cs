@@ -16,16 +16,18 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float            m_MoveSpeed = 5f;
     [SerializeField] private WeaponComboTable m_ComboTable;
 
-    private Rigidbody    m_Rigidbody;
-    private PlayerCombo  m_PlayerCombo;
-    private PlayerAttack m_PlayerAttack;
-    private Vector2      m_MoveInput;
+    private Rigidbody       m_Rigidbody;
+    private PlayerCombo     m_PlayerCombo;
+    private PlayerAttack    m_PlayerAttack;
+    private PlayerHitHandler m_HitHandler;
+    private Vector2         m_MoveInput;
 
     private void Awake()
     {
         m_Rigidbody    = GetComponent<Rigidbody>();
         m_PlayerCombo  = GetComponent<PlayerCombo>();
         m_PlayerAttack = GetComponent<PlayerAttack>();
+        m_HitHandler   = GetComponent<PlayerHitHandler>();
     }
 
     private void OnMove(InputValue value)
@@ -40,6 +42,9 @@ public class PlayerController : MonoBehaviour
 
     private void HandleMovement()
     {
+        // Suppress input during knockback so physics impulse plays out naturally.
+        if (m_HitHandler != null && m_HitHandler.IsKnockbackActive) return;
+
         Vector3 moveDirection = new Vector3(m_MoveInput.x, 0f, m_MoveInput.y).normalized;
         m_Rigidbody.linearVelocity = moveDirection * m_MoveSpeed;
     }
